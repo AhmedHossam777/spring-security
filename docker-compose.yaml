@@ -1,0 +1,19 @@
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: task_manager
+      POSTGRES_USER: task_app
+      POSTGRES_PASSWORD: ${TASK_DB_PASSWORD:?Missing TASK_DB_PASSWORD}
+    ports:
+      - "127.0.0.1:15489:5432"
+    volumes:
+      - task_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U task_app -d task_manager"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  task_data:
