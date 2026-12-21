@@ -12,7 +12,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 
 @Configuration
-@EnableMethodSecurity // this enables authorization support like @preAuthroize annotations
+@EnableMethodSecurity
 public class SecurityConfig {
 
 	@Bean
@@ -26,7 +26,6 @@ public class SecurityConfig {
 						.csrf(csrf -> csrf.disable())
 						.authorizeHttpRequests(rules -> rules
 										.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
-										.requestMatchers(HttpMethod.GET, "/auth/csrf").permitAll()
 										.requestMatchers(HttpMethod.POST, "/auth/register").permitAll()
 										.requestMatchers(HttpMethod.POST, "/auth/login").permitAll()
 										.requestMatchers(HttpMethod.GET, "/hello").permitAll()

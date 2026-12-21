@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 cd -- "$(dirname -- "$0")"
-base=http://127.0.0.1:18089
+if (( $# > 1 )) || [[ $# == 1 && $1 != --running ]]; then
+    echo "Usage: $0 [--running]" >&2
+    exit 2
+fi
 workdir=$(mktemp -d)
-cookie_jar=$workdir/cookies
 server_pid=
 
 cleanup() {
@@ -15,12 +17,10 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# Reuse a running demo, or start one just for these checks.
-demo_ready() {
-    [[ $(curl -fs --max-time 2 "$base/hello") == "Task Manager is running" ]]
-}
-
-if ! demo_ready; then
+# Only send demo credentials to an existing server when explicitly requested.
+if [[ ${1:-} == --running ]]; then
+    base=http://127.0.0.1:18089
+else
     # Isolate the demo accounts and signing keys from the local application.
     ./mvnw -q test-compile dependency:build-classpath -DexcludeArtifactIds=spring-boot-devtools \
         -Dmdep.outputFile=target/demo-classpath >&2
@@ -31,20 +31,24 @@ if ! demo_ready; then
     (
         cd "$workdir"
         exec java -cp "$classpath" com.example.springsecurity.SpringSecurityApplication \
-            --spring.profiles.active=demo \
+            --spring.profiles.active=demo --server.port=0 \
             '--spring.datasource.url=jdbc:h2:mem:demo;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_ON_EXIT=FALSE' \
             --spring.datasource.username=sa --spring.datasource.password=
     ) >target/check-tasks.log 2>&1 &
     server_pid=$!
     for attempt in {1..60}; do
-        demo_ready && break
+        if grep -q 'Demo accounts saved' target/check-tasks.log; then
+            port=$(sed -nE 's/.*Tomcat started on port ([0-9]+).*/\1/p' target/check-tasks.log)
+            [[ $port =~ ^[0-9]+$ ]] && break
+        fi
         if ! kill -0 "$server_pid" 2>/dev/null || (( attempt == 60 )); then
-            echo "Could not start the demo on $base" >&2
+            echo "Could not start the demo" >&2
             tail -30 target/check-tasks.log >&2
             exit 1
         fi
         sleep 0.5
     done
+    base="http://127.0.0.1:$port"
 fi
 
 check_status() {
@@ -59,7 +63,7 @@ check_status() {
 }
 
 login() {
-    curl -fsS --max-time 10 "${csrf[@]}" --json "$1" "$base/auth/login" |
+    curl -fsS --max-time 10 --json "$1" "$base/auth/login" |
         jq -er '.accessToken | select(type == "string" and length > 0)' || {
             echo "Login failed. If the app is already running, check that it has the demo accounts." >&2
             return 1
@@ -68,9 +72,7 @@ login() {
 
 check_status 200 "$base/hello"
 check_status 401 "$base/me"
-token=$(curl -fsS --max-time 10 -c "$cookie_jar" "$base/auth/csrf")
-csrf=(-b "$cookie_jar" -H "X-XSRF-TOKEN: $token")
-check_status 401 "${csrf[@]}" --json '{"username":"sara","password":"wrong"}' "$base/auth/login"
+check_status 401 --json '{"username":"sara","password":"wrong"}' "$base/auth/login"
 
 # The demo profile seeds these accounts on an empty database.
 member=$(login '{"username":"sara","password":"member-demo"}')
@@ -78,3 +80,6 @@ manager=$(login '{"username":"adam","password":"manager-demo"}')
 check_status 200 -H @- "$base/me" <<< "Authorization: Bearer $member"
 check_status 403 -H @- "$base/tasks/unassigned" <<< "Authorization: Bearer $member"
 check_status 200 -H @- "$base/tasks/unassigned" <<< "Authorization: Bearer $manager"
+check_status 401 "$base/tasks/mine"
+check_status 200 -H @- "$base/tasks/mine" <<< "Authorization: Bearer $member"
+check_status 403 -H @- "$base/tasks/mine" <<< "Authorization: Bearer $manager"
