@@ -40,4 +40,20 @@ public class Account {
 	public Set<Role> getRoles() {
 		return Set.copyOf(roles);
 	}
+
+	public boolean isManager() {
+		return roles.contains(Role.MANAGER);
+	}
+
+	public void grantManager() {
+		roles.add(Role.MANAGER);
+	}
+
+
+
+	public void revokeManager() {
+		if (roles.remove(Role.MANAGER) && roles.isEmpty()) {
+			roles.add(Role.MEMBER);
+		}
+	}
 }

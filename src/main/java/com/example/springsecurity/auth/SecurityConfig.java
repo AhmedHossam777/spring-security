@@ -34,6 +34,9 @@ public class SecurityConfig {
 														"/tasks/unassigned", "/tasks/mine", "/tasks/{id}").authenticated()
 										.requestMatchers(HttpMethod.POST,
 														"/tasks", "/tasks/{id}/assign", "/tasks/{id}/complete").authenticated()
+										.requestMatchers(HttpMethod.GET, "/users").authenticated()
+										.requestMatchers(HttpMethod.PUT, "/users/{id}/roles/manager").authenticated()
+										.requestMatchers(HttpMethod.DELETE, "/users/{id}/roles/manager").authenticated()
 										.anyRequest().denyAll()
 						)
 						.oauth2ResourceServer(resource -> resource
