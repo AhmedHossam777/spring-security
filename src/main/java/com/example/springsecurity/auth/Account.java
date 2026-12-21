@@ -11,6 +11,7 @@ import java.util.Set;
 public class Account {
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
+	@Getter
 	private long id;
 
 	@Getter
