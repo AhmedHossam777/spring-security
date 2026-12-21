@@ -4,14 +4,15 @@ import jakarta.servlet.DispatcherType;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 
 @Configuration
+@EnableMethodSecurity // this enables authorization support like @preAuthroize annotations
 public class SecurityConfig {
 
 	@Bean
@@ -22,7 +23,7 @@ public class SecurityConfig {
 	@Bean
 	SecurityFilterChain api(HttpSecurity http, AccountJwtConverter converter) throws Exception {
 		return http
-						.csrf(csrf -> csrf.csrfTokenRepository(new CookieCsrfTokenRepository()))
+						.csrf(csrf -> csrf.disable())
 						.authorizeHttpRequests(rules -> rules
 										.dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
 										.requestMatchers(HttpMethod.GET, "/auth/csrf").permitAll()
@@ -30,7 +31,10 @@ public class SecurityConfig {
 										.requestMatchers(HttpMethod.POST, "/auth/login").permitAll()
 										.requestMatchers(HttpMethod.GET, "/hello").permitAll()
 										.requestMatchers(HttpMethod.GET, "/me").authenticated()
-										.requestMatchers(HttpMethod.GET, "/tasks/unassigned").hasRole("MANAGER")
+										.requestMatchers(HttpMethod.GET,
+														"/tasks/unassigned", "/tasks/mine", "/tasks/{id}").authenticated()
+										.requestMatchers(HttpMethod.POST,
+														"/tasks", "/tasks/{id}/assign", "/tasks/{id}/complete").authenticated()
 										.anyRequest().denyAll()
 						)
 						.oauth2ResourceServer(resource -> resource
