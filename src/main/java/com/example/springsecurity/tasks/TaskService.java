@@ -1,9 +1,8 @@
 package com.example.springsecurity.tasks;
 
-import com.example.springsecurity.auth.Account;
-import com.example.springsecurity.auth.AccountRepository;
-import com.example.springsecurity.auth.Role;
-import com.example.springsecurity.tasks.dtos.TaskView;
+import com.example.springsecurity.accounts.Account;
+import com.example.springsecurity.accounts.AccountRepository;
+import com.example.springsecurity.accounts.Role;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.oauth2.jwt.Jwt;

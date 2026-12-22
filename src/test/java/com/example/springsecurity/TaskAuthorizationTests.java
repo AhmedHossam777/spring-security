@@ -1,7 +1,7 @@
 package com.example.springsecurity;
 
 import com.example.springsecurity.tasks.TaskRepository;
-import com.example.springsecurity.tasks.dtos.TaskView;
+import com.example.springsecurity.tasks.TaskView;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -24,9 +24,6 @@ class TaskAuthorizationTests extends ApiIntegrationTest {
 
 	private static final String MANAGER = """
 			{"username":"adam","password":"manager-demo"}
-			""";
-	private static final String MEMBER = """
-			{"username":"sara","password":"member-demo"}
 			""";
 	private static final String NEW_TASK = """
 			{"title":"Fix the checkout button"}

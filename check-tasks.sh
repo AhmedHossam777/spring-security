@@ -32,7 +32,7 @@ else
         cd "$workdir"
         exec java -cp "$classpath" com.example.springsecurity.SpringSecurityApplication \
             --spring.profiles.active=demo --server.port=0 \
-            '--spring.datasource.url=jdbc:h2:mem:demo;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_ON_EXIT=FALSE' \
+            '--spring.datasource.url=jdbc:h2:mem:demo;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_ON_EXIT=FALSE;INIT=CREATE DOMAIN IF NOT EXISTS TIMESTAMPTZ AS TIMESTAMP WITH TIME ZONE' \
             --spring.datasource.username=sa --spring.datasource.password=
     ) >target/check-tasks.log 2>&1 &
     server_pid=$!
