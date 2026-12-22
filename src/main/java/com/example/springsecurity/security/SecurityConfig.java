@@ -48,8 +48,12 @@ public class SecurityConfig {
 										.requestMatchers(HttpMethod.GET, "/users").authenticated()
 										.requestMatchers(HttpMethod.PUT, "/users/{id}/roles/manager").authenticated()
 										.requestMatchers(HttpMethod.DELETE, "/users/{id}/roles/manager").authenticated()
+										.requestMatchers(HttpMethod.GET, "/auth/sessions").authenticated()
+										.requestMatchers(HttpMethod.DELETE, "/auth/sessions/{id}").authenticated()
+										.requestMatchers(HttpMethod.POST, "/auth/logout", "/auth/logout-all").authenticated()
 										.anyRequest().denyAll()
 						)
+						.logout(logout -> logout.disable())
 						.oauth2ResourceServer(resource -> resource
 										.jwt(jwt -> jwt.jwtAuthenticationConverter(converter))
 						)

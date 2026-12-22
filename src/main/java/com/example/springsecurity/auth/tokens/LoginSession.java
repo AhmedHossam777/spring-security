@@ -41,4 +41,8 @@ public class LoginSession {
 			revokedAt = now;
 		}
 	}
+
+	public boolean isActiveAt(Instant now) {
+		return !isRevoked() && now.isBefore(expiresAt);
+	}
 }

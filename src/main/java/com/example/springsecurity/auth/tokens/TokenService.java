@@ -2,7 +2,6 @@ package com.example.springsecurity.auth.tokens;
 
 import com.example.springsecurity.security.AccessTokenIssuer;
 import org.springframework.beans.factory.annotation.Value;
-import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
@@ -66,7 +65,7 @@ public class TokenService {
 		RefreshToken current = match.get();
 		Instant now = Instant.now().truncatedTo(ChronoUnit.SECONDS);
 
-		if (session.isRevoked() || !now.isBefore(session.getExpiresAt())) {
+		if (!session.isActiveAt(now)) {
 			return Optional.empty();
 		}
 
