@@ -23,9 +23,12 @@ public class RefreshController {
 
 	@PostMapping("/refresh")
 	public ResponseEntity<TokenPair> refresh(@Valid @RequestBody RefreshRequest request) {
+		TokenPair pair = tokens.rotate(request.refreshToken())
+		                       .orElseThrow(() -> new BadCredentialsException("Invalid refresh token"));
+
 		return ResponseEntity.ok()
 		                     .cacheControl(CacheControl.noStore())
-		                     .body(tokens.rotate(request.refreshToken()));
+		                     .body(pair);
 	}
 
 	@ExceptionHandler(BadCredentialsException.class)

@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Optional;
 
 @Service
 public class TokenService {
@@ -45,19 +46,37 @@ public class TokenService {
 	}
 
 	@Transactional(isolation = Isolation.READ_COMMITTED)
-	public TokenPair rotate(String raw) {
-		RefreshToken current = refreshTokens.findLockedByTokenHash(secrets.hash(raw))
-				.orElseThrow(() -> new BadCredentialsException("Invalid refresh token"));
+	public Optional<TokenPair> rotate(String raw) {
+		String hash = secrets.hash(raw);
+		Optional<LoginSession> login = refreshTokens.findSessionIdByTokenHash(hash)
+		                                            .flatMap(sessions::findLockedById);
 
-		// Check the deadline after acquiring the lock, since another exchange may have held it.
-		LoginSession session = current.getSession();
+		if (login.isEmpty()) {
+			return Optional.empty();
+		}
+
+		LoginSession session = login.get();
+		Optional<RefreshToken> match =
+						refreshTokens.findLockedByTokenHashAndSession(hash, session);
+
+		if (match.isEmpty()) {
+			return Optional.empty();
+		}
+
+		RefreshToken current = match.get();
 		Instant now = Instant.now().truncatedTo(ChronoUnit.SECONDS);
-		if (current.isUsed() || !now.isBefore(session.getExpiresAt())) {
-			throw new BadCredentialsException("Invalid refresh token");
+
+		if (session.isRevoked() || !now.isBefore(session.getExpiresAt())) {
+			return Optional.empty();
+		}
+
+		if (current.isUsed()) {
+			session.revoke(now);
+			return Optional.empty();
 		}
 
 		current.markUsed(now);
-		return issuePair(session, now);
+		return Optional.of(issuePair(session, now));
 	}
 
 	private TokenPair issuePair(LoginSession session, Instant now) {

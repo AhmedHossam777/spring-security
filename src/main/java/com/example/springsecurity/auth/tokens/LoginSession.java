@@ -22,10 +22,23 @@ public class LoginSession {
 	@Getter
 	private Instant expiresAt;
 
+	@Column(name = "revoked_at")
+	private Instant revokedAt;
+
 	protected LoginSession() {}
 
 	public LoginSession(Long accountId, Instant expiresAt) {
 		this.accountId = accountId;
 		this.expiresAt = expiresAt;
+	}
+
+	public boolean isRevoked() {
+		return revokedAt != null;
+	}
+
+	public void revoke(Instant now) {
+		if (!isRevoked()) {
+			revokedAt = now;
+		}
 	}
 }
